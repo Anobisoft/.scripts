@@ -1,69 +1,100 @@
-# shellcheck shell=bash
+# shellcheck shell=sh
 # ==============================================================================
 # === Anobisoft Zsh Reactive Prompt Configuration                            ===
 # ==============================================================================
 
-# --- 1. Реализация часов реального времени (Real-time Clock) ---
-# Задаем интервал системного таймера Zsh в 1 секунду
-TMOUT=1
+# --- 1. Настройка тумблера секунд и адаптивного таймера ---
+SHOW_SECONDS=0
+LAST_MIN=""
 
-# Ловушка сигнала ALRM: срабатывает каждую секунду по таймеру TMOUT.
-# Принудительно заставляет Zsh Line Editor (ZLE) перерисовывать промпт,
-# благодаря чему время и статус Git обновляются в реальном времени, пока вы пишете.
-TRAPALRM() {
-    zle reset-prompt
+# Функция динамического формирования токена времени
+get_prompt_time_token() {
+    if [ "$SHOW_SECONDS" -eq 1 ]; then
+        echo "%*"  # HH:MM:SS
+    else
+        echo "%T"  # HH:MM
+    fi
 }
 
-# Включаем режим PROMPT_SUBST — динамическое вычисление переменных, функций
-# и подстановок прямо внутри строки приглашения при каждой перерисовке.
+# Адаптивный хук таймера (работает ТОЛЬКО вне Git)
+TRAPALRM() {
+    if [ "$SHOW_SECONDS" -eq 1 ]; then
+        # Если секунды ВКЛЮЧЕНЫ: тикаем каждую секунду
+        if [[ -z "$BUFFER" ]]; then
+            zle reset-prompt
+        elif [[ "$PENDING" -eq 0 ]]; then
+            zle .reset-prompt
+        fi
+    else
+        # Если секунды ВЫКЛЮЧЕНЫ: обновляем экран только при смене минуты
+        local current_min=$(date +%M)
+        if [[ "$current_min" != "$LAST_MIN" && "$PENDING" -eq 0 ]]; then
+            LAST_MIN="$current_min"
+            if [[ -z "$BUFFER" ]]; then
+                zle reset-prompt
+            else
+                zle .reset-prompt
+            fi
+        fi
+    fi
+}
+
+# Функция-тумблер
+toggle_seconds() {
+    if [ "$SHOW_SECONDS" -eq 1 ]; then
+        SHOW_SECONDS=0
+        echo "Режим времени: без секунд (минутный таймер)."
+    else
+        SHOW_SECONDS=1
+        echo "Режим времени: с секундами (секундный таймер)."
+    fi
+    set_dynamic_prompts
+    zle && zle reset-prompt
+}
+alias ts=toggle_seconds
+
+# Включаем динамические переменные в промпте
 setopt PROMPT_SUBST
 
 # --- 2. Определение контекста SSH-сессии ---
-# Если терминал запущен удаленно через SSH, формируем префикс "user@host"
 if [ -n "$SSH_CONNECTION" ]; then
     SSH_HOST='%F{087}%n%f@%F{cyan}%m '
 else
     SSH_HOST=''
 fi
 
-# Дефолтный вид промпта для обычных папок (Дата Время Папка Статус_Пользователя)
-PROMPT_DEFAULT="$SSH_HOST%F{green}%D{%Y-%m-%d} %F{084}%T %F{blue}%1~ %F{red}%#%f "
+PROMPT_DEFAULT="$SSH_HOST%F{green}%D{%Y-%m-%d} %F{084}\$(get_prompt_time_token) %F{blue}%1~ %F{red}%#%f "
 
 # --- 3. Интеграция и тонкая настройка VCS_INFO (Git) ---
-# Загружаем встроенную подсистему Zsh для сбора информации о системах контроля версий
 autoload -Uz vcs_info
-
-# Включаем проверку наличия измененных файлов в репозитории (unstaged/staged)
 zstyle ':vcs_info:git:*' check-for-changes true
-# Включаем извлечение хэша текущего коммита (ревизии)
 zstyle ':vcs_info:git:*' get-revision true
-# Маркеры состояния репозитория: красный '*' для измененных, желтый '+' для добавленных в индекс
 zstyle ':vcs_info:git:*' unstagedstr '%F{red}*%f'
 zstyle ':vcs_info:git:*' stagedstr '%F{yellow}+%f'
 
-# Шаблон вывода Git в обычном состоянии: Имя_репо/Текущая_папка Ветка [7_символов_SHA] Статус
 zstyle ':vcs_info:git:*' formats "%F{red}%r%f/%F{blue}%S%f %F{green}%b %f[%F{yellow}%7.7i%f]%u%c%f"
-# Шаблон вывода Git во время интерактивных действий (например, при конфликтах merge/rebase)
 zstyle ':vcs_info:git:*' actionformats "%F{red}%r%f/%F{blue}%S%f %F{green}%b %f[%F{yellow}%7.7i%f]%u%c%f %F{red}%a%f"
 
-# --- 4. Функция динамического переключения разметки экрана ---
+# --- 4. Функция переключения разметки экрана и управления таймером ---
 set_dynamic_prompts() {
-    # Собираем актуальные данные о Git в текущей директории
     vcs_info
 
-    # Если мы находимся внутри Git-репозитория ($vcs_info_msg_0_ не пустой):
     if [ -n "$vcs_info_msg_0_" ]; then
-        # Перестраиваем основной промпт: убираем дату/время, ставим иконку ветки  и статус Git
+        # Мы в Git-репозитории:
+        # Убиваем таймер Zsh (0 выключает ALRM), полностью запрещая любые обновления
+        TMOUT=0
+        
         PROMPT="$SSH_HOST%F{cyan}%f ${vcs_info_msg_0_} %f> "
-        # Переносим дату и тикающие часы на правый край терминала (RPROMPT)
-        RPROMPT="%F{green}%D{%Y-%m-%d} %F{084}%T"
+        RPROMPT="%F{green}%D{%Y-%m-%d} %F{084}\$(get_prompt_time_token)"
     else
-        # Если это обычная папка — возвращаем классический левосторонний промпт, очищая правый
+        # Мы в обычной папке:
+        # Включаем таймер обратно на 1 секунду, чтобы оживить логику часов
+        TMOUT=1
+        
         PROMPT="$PROMPT_DEFAULT"
         RPROMPT=""
     fi
 }
 
-# Регистрируем функцию в системный массив Zsh precmd_functions.
-# Она гарантированно выполняется перед каждым выводом новой строки приглашения.
 precmd_functions+=(set_dynamic_prompts)
+
