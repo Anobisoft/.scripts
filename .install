@@ -15,6 +15,7 @@ readonly URL_ZSH_PLUGINS_BASE="https://github.com/zsh-users/"
 
 # --- Инициализация переменных по умолчанию ---
 ANOBI_PATH=""
+FAILED_STEPS=()
 debuglog() { :; }
 
 # --- Разбор аргументов командной строки ---
@@ -136,7 +137,9 @@ if [[ "$OSTYPE" == "darwin"* ]]; then
     # --- Конфигурация для macOS ---
 
     # Запуск специфичных для macOS начальных твиков системы
-    "$ANOBI_PATH/tweaks/macOS"
+    if ! "$ANOBI_PATH/tweaks/macOS"; then
+        FAILED_STEPS+=("macOS settings")
+    fi
 
     # Автоматическая интерактивная установка пакетного менеджера Homebrew
     "$ANOBI_PATH/install/homebrew" "$URL_HOMEBREW"
@@ -191,7 +194,9 @@ fi
 # === 4. УСТАНОВКА И ОБНОВЛЕНИЕ ПЛАГИНОВ ДЛЯ ZSH                             ===
 # ==============================================================================
 
-"$ANOBI_PATH/install/zshplugins" "$URL_ZSH_PLUGINS_BASE"
+if ! "$ANOBI_PATH/install/zshplugins" "$URL_ZSH_PLUGINS_BASE"; then
+    FAILED_STEPS+=("Zsh plugins")
+fi
 
 # ==============================================================================
 # === 5. РАЗВЕРТЫВАНИЕ КОНФИГУРАЦИОННЫХ ФАЙЛОВ И ТВИКИ                       ===
@@ -238,8 +243,18 @@ fi
 # ==============================================================================
 
 # Вызов внешнего скрипта/функции тонкой настройки конфигурации Git
-"$ANOBI_PATH/tweaks/git"
+if ! "$ANOBI_PATH/tweaks/git"; then
+    FAILED_STEPS+=("Git settings")
+fi
 
-# Финальное сообщение об успешном завершении развертывания среды
-echo "🎉 [SUCCESS] Anobisoft environment installation is fully complete!"
+if [ "${#FAILED_STEPS[@]}" -gt 0 ]; then
+    echo "⚠️ Anobisoft environment installation finished with errors in these steps:" >&2
+    printf '  - %s\n' "${FAILED_STEPS[@]}" >&2
+else
+    echo "🎉 [SUCCESS] Anobisoft environment installation is fully complete!"
+fi
 echo "Please restart your terminal or run: source ~/.zshrc"
+
+if [ "${#FAILED_STEPS[@]}" -gt 0 ]; then
+    exit 1
+fi

@@ -3,6 +3,8 @@
 # === Anobisoft Global Git Configuration Setup                               ===
 # ==============================================================================
 
+set -e
+
 echo "Applying global Git configurations..."
 
 # --- 1. Безопасность и инициализация ---

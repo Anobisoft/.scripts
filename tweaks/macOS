@@ -3,6 +3,8 @@
 # === Anobisoft macOS System & Xcode Environment Tweaks                      ===
 # ==============================================================================
 
+set -e
+
 echo "Applying macOS system and Xcode defaults..."
 
 # --- 1. Твики среды разработки Xcode ---

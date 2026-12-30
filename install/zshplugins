@@ -3,6 +3,8 @@
 # === Anobisoft Environment: Zsh Plugins Standalone Installer               ===
 # ==============================================================================
 
+set -e
+
 # Динамически берем базовый URL организации GitHub из первого аргумента,
 # либо используем официальный адрес по умолчанию.
 readonly URL_ZSH_PLUGINS_BASE="${1:-'https://github.com/zsh-users/'}"
