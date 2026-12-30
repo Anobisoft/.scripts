@@ -15,7 +15,7 @@ An automated environment provisioning and synchronization system built on top of
 *   **Reactive Prompt Engine (`.prompt`):** Real-time clock and Git status updates (every second) driven by native Zsh hooks without terminal lag.
 *   **Stream Isolation (`.functions`):** The `hlstderr` wrapper intercepts `STDERR`, strips internal file/line prefixes, and prints errors in bright red.
 *   **Network Profiling (`.curl_templates`):** Pre-configured JSON headers and performance timing templates for `cURL` (DNS lookup, connect, transfer start, total time).
-*   **macOS System Optimization (`config_macOS`):** Enforces ISO format for Xcode logs, trims trailing whitespace on save, and blocks `.DS_Store` generation on network/USB shares.
+*   **macOS System Optimization (`tweaks/macOS`):** Enforces ISO format for Xcode logs, trims trailing whitespace on save, and blocks `.DS_Store` generation on network/USB shares.
 *   **Style Enforcement (`.editorconfig`):** Universal formatting rules (Unix `LF` line endings, 4 spaces for indentation) with native support in Xcode 16+ and VS Code.
 
 ## Repository Structure
@@ -23,15 +23,16 @@ An automated environment provisioning and synchronization system built on top of
 ```text
 ├── .install            # Main interactive installer script (hidden to prevent accidental execution)
 ├── .anobirc            # Core runcom file (automatically sourced in ~/.zshrc)
-├── .alias              # System shortcuts and Xcode cache cleaning tools
+├── .aliases            # System shortcuts and Xcode cache cleaning tools
 ├── .functions          # Custom shell functions for advanced stream manipulation
 ├── .prompt             # Dynamic reactive prompt engine configuration
 ├── .curl_templates     # Network profiling aliases and cURL headers
 ├── .vimrc              # Minimalistic Vim configuration file
 ├── .editorconfig       # Global IDE code style guidelines
-└── once/
-    ├── config_macOS    # macOS and Xcode defaults tuning script
-    └── config_git      # Global Git configurations script
+├── install/            # Installers for dependencies, plugins, and configuration
+└── tweaks/
+    ├── macOS           # macOS and Xcode defaults
+    └── git             # Global Git settings
 ```
 
 ## Quick Start (Installation)
@@ -91,7 +92,7 @@ To get proper syntax highlighting for extensionless scripts (`.anobirc`, `.promp
         ".functions": "shellscript",
         ".anobirc": "shellscript",
         ".prompt": "shellscript",
-        ".alias": "shellscript",
+        ".aliases": "shellscript",
         ".curl_templates": "shellscript"
     },
     "[shellscript]": {
