@@ -119,6 +119,9 @@ while true; do
     fi
 done
 
+# Сохраняем абсолютный путь для запуска из любого рабочего каталога.
+ANOBI_PATH=$(cd -- "$ANOBI_PATH" && pwd -P)
+
 # Получаем короткий хэш текущего коммита HEAD из репозитория скриптов
 ANOBI_REV=$(cd "$ANOBI_PATH" && git rev-parse --short HEAD 2>/dev/null || echo "unknown")
 export ANOBI_REV
@@ -204,17 +207,31 @@ if [ ! -f "$ZSHRC_FILE" ]; then
 fi
 
 # Настройка инициализации окружения Anobisoft в .zshrc
-if grep -q ".anobirc" "$ZSHRC_FILE"; then
-    # Если запись уже есть, обновляем её, заменяя путь на актуальное значение $ANOBI_PATH
-    sed -i.bak -E "s|^[[:space:]]*source[[:space:]]+([^[:space:]]*/)?\.anobirc|source $ANOBI_PATH/.anobirc|" "$ZSHRC_FILE"
-else
-    # Если записи нет, дописываем блок конфигурации в конец файла .zshrc
-    {
-        echo
-        echo "# Anobisoft"
-        echo "source $ANOBI_PATH/.anobirc"
-    } >>"$ZSHRC_FILE"
-fi
+(
+    ZSHRC_TEMP=$(mktemp "${TMPDIR:-/tmp}/anobisoft-zshrc.XXXXXX")
+    trap 'rm -f -- "$ZSHRC_TEMP"' EXIT
+
+    ANOBI_SOURCE=$(printf 'source %q # Anobisoft' "$ANOBI_PATH/.anobirc")
+    ANOBI_SOURCE="$ANOBI_SOURCE" awk '
+        /^[[:space:]]*source[[:space:]]+.*[[:space:]]#[[:space:]]Anobisoft[[:space:]]*$/ ||
+        /^[[:space:]]*source[[:space:]]+([^#]*\/)?\.anobirc["\047]?([[:space:]]*|[[:space:]]+#.*)$/ {
+            if (!installed++) print ENVIRON["ANOBI_SOURCE"]
+            next
+        }
+        { print }
+        END {
+            if (!installed) {
+                if (NR) print ""
+                print ENVIRON["ANOBI_SOURCE"]
+            }
+        }
+    ' "$ZSHRC_FILE" >"$ZSHRC_TEMP"
+
+    if ! cmp -s "$ZSHRC_FILE" "$ZSHRC_TEMP"; then
+        cp -p -- "$ZSHRC_FILE" "$ZSHRC_FILE.bak"
+        cat "$ZSHRC_TEMP" >"$ZSHRC_FILE"
+    fi
+)
 
 # ==============================================================================
 # === 6. НАСТРОЙКА ГЛОБАЛЬНЫХ ПАРАМЕТРОВ GIT                                 ===
