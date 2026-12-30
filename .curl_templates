@@ -20,9 +20,9 @@ export CURL_WOUT_FORMAT_TIMINGS='\n
          time_total:  %{time_total}\n'
 
 # --- 3. Алиасы для быстрой отладки и выполнения запросов ---
-# curlog: Безопасный, подробный (-v) запрос с игнорированием SSL (-k), поддержкой редиректов (-L),
+# curlog: Подробный (-v) запрос с проверкой TLS, поддержкой редиректов (-L),
 #         JSON-заголовками и выводом полной статистики по времени выполнения.
-alias curlog='curl -vskL -w"$CURL_WOUT_FORMAT_TIMINGS" -H "$HEADER_CONTENT_JSON" -H "$HEADER_ACCEPT_JSON"'
+alias curlog='curl -vsL -w"$CURL_WOUT_FORMAT_TIMINGS" -H "$HEADER_CONTENT_JSON" -H "$HEADER_ACCEPT_JSON"'
 
 # curlapi: Обертка над curlog, которая автоматически подставляет заголовок авторизации.
 # Важно: Переменная $HEADER_TOKEN должна вычисляться динамически в момент вызова алиаса.
