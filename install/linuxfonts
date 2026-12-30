@@ -20,7 +20,7 @@ if [ -d "$FONT_DIR" ] && [ -n "$(find "$FONT_DIR" -type f \( -name '*.ttf' -o -n
 fi
 
 # Динамически берем URL архива из первого аргумента, либо используем адрес по умолчанию
-readonly URL_FONT_JETBRAINS="${1:-'https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz'}"
+readonly URL_FONT_JETBRAINS="${1:-https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz}"
 
 echo "Installing JetBrainsMono Nerd Font for Linux..."
 FONT_PARENT=$(dirname "$FONT_DIR")

@@ -7,7 +7,7 @@ set -e
 
 # Динамически берем базовый URL организации GitHub из первого аргумента,
 # либо используем официальный адрес по умолчанию.
-readonly URL_ZSH_PLUGINS_BASE="${1:-'https://github.com/zsh-users/'}"
+readonly URL_ZSH_PLUGINS_BASE="${1:-https://github.com/zsh-users/}"
 
 # Создаем скрытую локальную папку для хранения расширений Zsh, если она отсутствует
 ZSH_PLUGINS="$HOME/.zsh/plugins"

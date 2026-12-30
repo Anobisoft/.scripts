@@ -5,7 +5,7 @@
 
 # Динамически берем URL скрипта установки из первого аргумента (прокинутого из констант),
 # либо используем официальный репозиторий по умолчанию.
-readonly URL_HOMEBREW="${1:-'https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh'}"
+readonly URL_HOMEBREW="${1:-https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh}"
 
 # --- 1. Проверка текущего состояния системы ---
 # Если пакетный менеджер Homebrew уже установлен и доступен в системе,
