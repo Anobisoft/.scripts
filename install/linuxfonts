@@ -14,8 +14,8 @@ fi
 
 FONT_DIR="$HOME/.local/share/fonts/JetBrainsMono"
 
-# Если папка со шрифтом уже существует, завершаем работу модуля без ошибок
-if [ -d "$FONT_DIR" ]; then
+# Пустой каталог мог остаться после сбоя предыдущей версии установщика.
+if [ -d "$FONT_DIR" ] && [ -n "$(find "$FONT_DIR" -type f \( -name '*.ttf' -o -name '*.otf' \) -print -quit)" ]; then
     exit 0
 fi
 
@@ -23,15 +23,22 @@ fi
 readonly URL_FONT_JETBRAINS="${1:-'https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz'}"
 
 echo "Installing JetBrainsMono Nerd Font for Linux..."
-mkdir -p "$FONT_DIR"
+FONT_PARENT=$(dirname "$FONT_DIR")
+mkdir -p "$FONT_PARENT"
+FONT_TEMP=$(mktemp -d "$FONT_PARENT/.JetBrainsMono.XXXXXX")
+trap 'rm -rf -- "$FONT_TEMP"' EXIT
 
-# --- 2. Скачивание и распаковка ресурсов ---
-# Скачиваем официальный легковесный tar.xz архив последней версии шрифта
-curl -fsSL "$URL_FONT_JETBRAINS" -o "/tmp/JetBrainsMono.tar.xz"
+# --- 2. Скачивание, распаковка и установка ---
+mkdir "$FONT_TEMP/fonts"
+curl -fsSL "$URL_FONT_JETBRAINS" -o "$FONT_TEMP/JetBrainsMono.tar.xz"
+tar -xf "$FONT_TEMP/JetBrainsMono.tar.xz" -C "$FONT_TEMP/fonts"
+if [ -z "$(find "$FONT_TEMP/fonts" -type f \( -name '*.ttf' -o -name '*.otf' \) -print -quit)" ]; then
+    echo "Error: The JetBrainsMono archive contains no font files." >&2
+    exit 1
+fi
 
-# Распаковываем его в локальную папку шрифтов пользователя
-tar -xf "/tmp/JetBrainsMono.tar.xz" -C "$FONT_DIR"
-rm -f "/tmp/JetBrainsMono.tar.xz"
+# Переносим готовый каталог целиком. GNU mv заменит пустой каталог, если он остался после сбоя.
+mv -T -- "$FONT_TEMP/fonts" "$FONT_DIR"
 
 # --- 3. Обновление системных кэшей ---
 # Обновляем кэш шрифтов в Linux, чтобы графическая оболочка его сразу увидела
