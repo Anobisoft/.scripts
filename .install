@@ -72,18 +72,33 @@ while true; do
             echo "Valid Anobisoft repository detected at '$ANOBI_PATH'. Updating..."
             (
                 cd "$ANOBI_PATH"
-                if [ -n "$(git status --porcelain)" ]; then
+                INSTALL_STASH=""
+                if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
                     echo "📦 Local changes detected! Running 'git stash' to save your work temporarily..."
+                    PREVIOUS_STASH=$(git rev-parse --verify --quiet refs/stash || true)
                     git stash
-                    HAS_STASH=true
+                    CURRENT_STASH=$(git rev-parse --verify --quiet refs/stash || true)
+                    if [ "$CURRENT_STASH" != "$PREVIOUS_STASH" ]; then
+                        INSTALL_STASH="$CURRENT_STASH"
+                    fi
                 fi
                 echo "🔄 Switching to the default branch..."
                 git checkout main 2>/dev/null || git checkout master
                 echo "📥 Pulling latest updates from GitHub..."
                 git pull
-                if [ "$HAS_STASH" = true ]; then
-                    echo "🎁 Restoring your saved local changes via 'git stash pop'..."
-                    git stash pop || echo "⚠️ Warning: Could not restore stash automatically."
+                if [ -n "$INSTALL_STASH" ]; then
+                    if [ "$(git rev-parse --verify --quiet refs/stash || true)" = "$INSTALL_STASH" ]; then
+                        echo "🎁 Restoring your saved local changes via 'git stash pop'..."
+                        if git stash pop; then
+                            INSTALL_STASH=""
+                        fi
+                    else
+                        echo "⚠️ Warning: The top stash changed during the update."
+                    fi
+                    if [ -n "$INSTALL_STASH" ]; then
+                        echo "⚠️ Warning: Could not restore local changes automatically. Saved stash: $INSTALL_STASH" >&2
+                        git stash show --stat "$INSTALL_STASH" >&2 || true
+                    fi
                 fi
             )
             break
