@@ -56,9 +56,13 @@ source ~/.zshrc
 ## Core Components Usage
 
 ### 1. Error Highlighting with `hlstderr`
-Wrap any binary or long-running script into `hlstderr` to isolate and highlight errors:
+In Zsh, `.anobirc` loads `hlstderr` automatically. In Bash, source `.functions` from the installation directory first (`source ~/.scripts/.functions` for the default path).
+
+`hlstderr` preserves stdout, writes diagnostics to stderr, and returns the command's exit status. It strips prefixes like `script.sh: line 12:` and colors diagnostics when stderr goes to a terminal. Set `HLSTDERR_COLOR` to an ANSI SGR code such as `33` for yellow or `'1;35'` for bold magenta. The default is `31` (red). Set `HLSTDERR_COLOR=0` to disable color.
+
 ```bash
-hlstderr cat /nonexistent/file
+hlstderr cat "/path with spaces/input.txt" > output.txt
+hlstderr bash -c 'printf "%s\n" "diagnostic" >&2; exit 7'
 ```
 
 ### 2. API Profiling with `curlog` / `curlapi`

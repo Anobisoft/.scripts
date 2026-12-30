@@ -29,6 +29,9 @@ source "$_ANOBI_CORE/.prompt"
 # Загрузка кастомных системных алиасов и сокращений
 source "$_ANOBI_CORE/.aliases"
 
+# Загрузка вспомогательных функций Bash и Zsh
+source "$_ANOBI_CORE/.functions"
+
 # Загрузка заготовок HTTP-заголовков и шаблонов таймингов для утилиты cURL
 source "$_ANOBI_CORE/.curl_templates"
 
