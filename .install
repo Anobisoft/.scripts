@@ -123,6 +123,17 @@ if [[ "$OSTYPE" == "darwin"* ]]; then
     # Автоматическая интерактивная установка пакетного менеджера Homebrew
     "$ANOBI_PATH/install/homebrew" "$URL_HOMEBREW"
 
+    # Подключаем Homebrew в основном процессе, чтобы его увидели следующие скрипты.
+    if ! command -v brew &>/dev/null; then
+        for brew_bin in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+            if [ -x "$brew_bin" ]; then
+                brew_env=$("$brew_bin" shellenv)
+                eval "$brew_env"
+                break
+            fi
+        done
+    fi
+
     # Установка полноценного GNU-окружения и Zsh поверх стандартных утилит BSD в macOS
     "$ANOBI_PATH/install/gnubin"
 
